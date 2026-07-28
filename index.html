@@ -90,7 +90,8 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'DM Mono',monospace
 #btn-format-toggle{position:relative}
 
 /* ── LEFT SIDEBAR — all options live here, always visible ── */
-#app{display:flex;flex-direction:column;height:100vh;position:relative;z-index:2;margin-left:100px}
+#app{display:flex;flex-direction:column;height:100vh;position:relative;z-index:2;margin-left:100px;transition:margin-left 320ms cubic-bezier(.4,0,.2,1)}
+body.sidebar-expanded #app{margin-left:220px}
 body.focus-mode #app{margin-left:0}
 #sidebar{
   position:fixed;left:0;top:0;bottom:0;width:100px;z-index:100;
@@ -99,8 +100,9 @@ body.focus-mode #app{margin-left:0}
   scrollbar-width:thin;scrollbar-color:rgba(28,23,17,.25) transparent;
   background:var(--surface);border-right:1px solid var(--border-m);
   box-shadow:8px 0 30px rgba(28,23,17,.08);
-  transition:background-color 900ms ease,border-color 900ms ease;
+  transition:background-color 900ms ease,border-color 900ms ease,width 320ms cubic-bezier(.4,0,.2,1);
 }
+body.sidebar-expanded #sidebar{width:220px}
 #sidebar > *{flex-shrink:0}
 #sidebar::-webkit-scrollbar{width:5px}
 #sidebar::-webkit-scrollbar-thumb{background:rgba(28,23,17,.2);border-radius:3px}
@@ -119,6 +121,30 @@ body.focus-mode #sidebar{opacity:0;pointer-events:none;transition:opacity .4s ea
 .tbtn:hover{background:linear-gradient(135deg,#ff8a65,#ff6b9d 45%,#8a6bff);color:#fff;transform:translateX(3px) scale(1.06);box-shadow:0 4px 14px rgba(138,107,255,.4)}
 .tbtn.active{background:linear-gradient(135deg,#ff8a65,#ff6b9d 45%,#8a6bff);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(138,107,255,.45)}
 .side-colors{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;flex-shrink:0}
+
+/* Collapse / expand toggle */
+.sidebar-toggle{
+  position:absolute;top:50%;right:-13px;transform:translateY(-50%);
+  width:26px;height:26px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--surface);border:1px solid var(--border-s);
+  color:var(--ink-m);z-index:102;cursor:none!important;
+  box-shadow:0 3px 10px rgba(28,23,17,.18);
+  transition:background .2s,color .2s,box-shadow .2s;
+}
+.sidebar-toggle:hover{background:linear-gradient(135deg,#ff8a65,#ff6b9d 45%,#8a6bff);color:#fff;box-shadow:0 4px 14px rgba(138,107,255,.45)}
+.sidebar-toggle svg{width:13px;height:13px;transition:transform 320ms cubic-bezier(.4,0,.2,1)}
+body.sidebar-expanded .sidebar-toggle svg{transform:rotate(180deg)}
+
+/* Expanded layout — icons gain visible text labels */
+.btn-label{display:none;font-size:11.5px;font-weight:500;white-space:nowrap;opacity:0}
+body.sidebar-expanded .side-group{align-items:stretch;width:100%}
+body.sidebar-expanded .tbtn,
+body.sidebar-expanded #export-btn,
+body.sidebar-expanded #export-jpg-btn{width:100%;justify-content:flex-start;padding:0 11px;gap:10px}
+body.sidebar-expanded .btn-label{display:inline-block;opacity:1;transition:opacity .2s ease .14s}
+body.sidebar-expanded .side-colors{grid-template-columns:repeat(5,1fr)}
+body.sidebar-expanded .side-mark{align-self:flex-start;margin-left:3px}
 .cdot{width:18px;height:18px;border-radius:50%;flex-shrink:0;outline:1.5px solid transparent;outline-offset:2px;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .12s,outline-color .12s;cursor:none!important}
 .cdot:hover{transform:scale(1.22)}
 .cdot.active{outline-color:rgba(28,23,17,.45);transform:scale(1.1)}
@@ -269,6 +295,9 @@ body.focus-mode #sidebar{opacity:0;pointer-events:none;transition:opacity .4s ea
 </div>
 
 <aside id="sidebar">
+  <button class="sidebar-toggle" id="sidebar-toggle" type="button" title="Collapse/expand sidebar [ [ ]">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+  </button>
   <div class="side-mark">
     <svg viewBox="0 0 36 36">
       <defs>
@@ -377,7 +406,7 @@ body.focus-mode #sidebar{opacity:0;pointer-events:none;transition:opacity .4s ea
     <span id="st-page">p1 / 1</span>
     <span id="st-obj">0 objects</span>
     <span id="st-size">size 2</span>
-    <span style="opacity:.45">p m e r o a l t s x v  |  ctrl+a select all  |  drag = box-select  |  del = remove selected</span>
+    <span style="opacity:.45">p m e r o a l t s x v  |  ctrl+a select all  |  drag = box-select  |  del = remove selected  |  [ = collapse sidebar</span>
     <span id="st-clock-mini"></span>
   </div>
 </div>
@@ -989,7 +1018,7 @@ function commitText(page){
 
 async function exportPDF(){
   var btn=document.getElementById('export-btn');
-  btn.disabled=true;btn.textContent='generating\u2026';
+  btn.disabled=true;
   try{
     if(activePage)commitText(activePage);
     await new Promise(function(r){setTimeout(r,80);});
@@ -1008,7 +1037,6 @@ async function exportPDF(){
     hasUnexportedWork=false;updateExportBadge();
   }finally{
     btn.disabled=false;
-    btn.innerHTML='<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2V11M8 11L5 8M8 11L11 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 13H13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> export pdf';
   }
 }
 
@@ -1030,6 +1058,7 @@ document.addEventListener('keydown',function(e){
   if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();return;}
   if((e.metaKey||e.ctrlKey)&&(e.key==='y'||e.key==='Y')){e.preventDefault();redo();return;}
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='a'){e.preventDefault();setTool('select');selectAllPage(activePage);return;}
+  if(e.key==='['){e.preventDefault();toggleSidebar();return;}
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   var keys={p:'pen',m:'marker',e:'eraser',r:'rect',o:'ellipse',a:'arrow',l:'line',t:'text',s:'sticky',x:'stamp',v:'select'};
   if(keys[e.key.toLowerCase()])setTool(keys[e.key.toLowerCase()]);
@@ -1063,6 +1092,38 @@ function updateSidebarFade(){
 sidebarEl.addEventListener('scroll',updateSidebarFade);
 window.addEventListener('resize',updateSidebarFade);
 setTimeout(updateSidebarFade,50);
+
+/* ---- Collapsible / expandable sidebar ---- */
+function buildSidebarLabels(){
+  sidebarEl.querySelectorAll('.tbtn, #export-btn, #export-jpg-btn').forEach(function(btn){
+    if(btn.querySelector('.btn-label'))return;
+    var t=btn.getAttribute('title');
+    if(!t)return;
+    var label=t.replace(/\s*\[.*\]\s*$/,'').trim();
+    if(!label)return;
+    var span=document.createElement('span');
+    span.className='btn-label';
+    span.textContent=label;
+    btn.appendChild(span);
+  });
+}
+buildSidebarLabels();
+
+var sidebarToggleEl=document.getElementById('sidebar-toggle');
+var SIDEBAR_KEY='notebook-sidebar-expanded';
+var sidebarExpanded=localStorage.getItem(SIDEBAR_KEY)==='1';
+function applySidebarExpanded(){
+  document.body.classList.toggle('sidebar-expanded',sidebarExpanded);
+  sidebarToggleEl.title=sidebarExpanded?'Collapse sidebar [ [ ]':'Expand sidebar [ [ ]';
+  setTimeout(updateSidebarFade,340);
+}
+function toggleSidebar(){
+  sidebarExpanded=!sidebarExpanded;
+  localStorage.setItem(SIDEBAR_KEY,sidebarExpanded?'1':'0');
+  applySidebarExpanded();
+}
+sidebarToggleEl.addEventListener('click',toggleSidebar);
+applySidebarExpanded();
 </script>
 </body>
 </html>
