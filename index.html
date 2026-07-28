@@ -13,6 +13,13 @@
   --border:rgba(28,23,17,.08);--border-m:rgba(28,23,17,.14);--border-s:rgba(28,23,17,.22);
   --accent:#c8603a;--tbh:52px;--sbh:28px;--hdrh:62px;
 }
+/* Auto theme by time of day */
+body.tm-morning{ --cream:#f2f3ec;--cream-dk:#e6e9dc;--surface:#fbfcf6;--accent:#4a7c9e; }
+body.tm-afternoon{ --cream:#f5f0e8;--cream-dk:#ede7d9;--surface:#faf7f2;--accent:#c8603a; }
+body.tm-evening{ --cream:#f5ece3;--cream-dk:#ecdfd0;--surface:#faf3ea;--accent:#c8603a; }
+body.tm-night{ --cream:#e9e6e2;--cream-dk:#dcd8d2;--surface:#f1efec;--accent:#6b4fa0; }
+body{transition:background-color 900ms ease}
+#header,#toolbar,#statusbar,.wbc,#meet-panel{transition:background-color 900ms ease,border-color 900ms ease}
 html,body{width:100%;height:100%;overflow:hidden;font-family:'DM Mono',monospace;background:var(--cream-dk)}
 *{cursor:none!important}
 #cur{position:fixed;pointer-events:none;z-index:9999;width:8px;height:8px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%);transition:width .12s,height .12s,background .15s}
@@ -48,13 +55,39 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'DM Mono',monospace
 #wb-subtitle{font-size:9px;color:var(--ink-h);letter-spacing:.11em;text-transform:uppercase;margin-top:3px}
 
 #datetime-block{
-  margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;
+  margin-left:auto;display:flex;align-items:center;gap:12px;flex-shrink:0;
 }
+#day-ring{width:38px;height:38px;flex-shrink:0;transform:rotate(-90deg)}
+#day-ring circle{fill:none}
+#day-ring .track{stroke:var(--border-m);stroke-width:3}
+#day-ring .fill{stroke:var(--accent);stroke-width:3;stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke 900ms ease}
+#day-glyph{position:absolute;font-size:13px;left:50%;top:50%;transform:translate(-50%,-50%)}
+#day-ring-wrap{position:relative;width:38px;height:38px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#datetime-text{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+#hdr-greeting{font-size:9px;color:var(--accent);letter-spacing:.14em;text-transform:uppercase;transition:color 900ms ease}
 #hdr-time{
   font-family:'Lora',Georgia,serif;font-size:26px;font-weight:400;
   color:var(--ink);letter-spacing:.02em;line-height:1;font-variant-numeric:tabular-nums;
 }
 #hdr-date{font-size:10px;color:var(--ink-m);letter-spacing:.1em;text-transform:uppercase;}
+
+/* ── FORMAT PICKER ── */
+#format-panel{
+  position:fixed;z-index:8500;
+  background:var(--surface);border:1px solid var(--border-m);border-radius:12px;
+  padding:12px;width:200px;box-shadow:0 8px 28px rgba(28,23,17,.16);
+  display:none;
+}
+#format-panel.open{display:block;animation:panelin .18s ease both}
+.fmt-title{font-size:9px;color:var(--ink-h);letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+.fmt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.fmt-opt{height:44px;border-radius:7px;border:1.5px solid var(--border-m);background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--ink-m);letter-spacing:.05em;cursor:none!important;transition:border-color .12s,background .12s,color .12s}
+.fmt-opt:hover{background:var(--cream-dk);color:var(--ink)}
+.fmt-opt.active{border-color:var(--accent);color:var(--accent);background:var(--cream-dk)}
+.fmt-custom{display:flex;gap:5px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+.fmt-custom input{width:44%;background:var(--cream);border:1px solid var(--border-m);border-radius:5px;font-family:'DM Mono',monospace;font-size:10px;color:var(--ink);padding:5px;text-align:center}
+.fmt-custom button{flex:1;background:var(--ink);color:var(--cream);border-radius:5px;font-size:9px;letter-spacing:.05em;text-transform:uppercase;cursor:none!important}
+#btn-format-toggle{position:relative}
 
 /* ── TOOLBAR ── */
 #app{display:flex;flex-direction:column;height:100vh;position:relative;z-index:2}
@@ -160,6 +193,21 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'DM Mono',monospace
   <button id="meet-panel-close" onclick="toggleMeetPanel()">Got it ✕</button>
 </div>
 
+<div id="format-panel">
+  <div class="fmt-title">Page format</div>
+  <div class="fmt-grid" id="fmt-grid">
+    <div class="fmt-opt" data-fmt="a4p">A4 ↕</div>
+    <div class="fmt-opt" data-fmt="a4l">A4 ↔</div>
+    <div class="fmt-opt" data-fmt="square">Square</div>
+    <div class="fmt-opt" data-fmt="landscape">16:9</div>
+  </div>
+  <div class="fmt-custom">
+    <input type="number" id="fmt-w" placeholder="W" min="200" max="3000">
+    <input type="number" id="fmt-h" placeholder="H" min="200" max="3000">
+    <button type="button" onclick="applyCustomFormat()">Set</button>
+  </div>
+</div>
+
 <div id="app">
   <!-- CREATIVE HEADER -->
   <div id="header">
@@ -172,8 +220,18 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'DM Mono',monospace
       <div id="wb-subtitle">draw &middot; annotate &middot; think &middot; export</div>
     </div>
     <div id="datetime-block">
-      <div id="hdr-time">--:--:--</div>
-      <div id="hdr-date">&nbsp;</div>
+      <div id="day-ring-wrap">
+        <svg id="day-ring" viewBox="0 0 38 38">
+          <circle class="track" cx="19" cy="19" r="16"/>
+          <circle class="fill" id="day-ring-fill" cx="19" cy="19" r="16" stroke-dasharray="100.5" stroke-dashoffset="100.5"/>
+        </svg>
+        <span id="day-glyph">☀️</span>
+      </div>
+      <div id="datetime-text">
+        <div id="hdr-greeting">Good day</div>
+        <div id="hdr-time">--:--:--</div>
+        <div id="hdr-date">&nbsp;</div>
+      </div>
     </div>
   </div>
 
@@ -216,6 +274,9 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'DM Mono',monospace
     <div class="tbtn" title="Clear page" onclick="clearPage()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M5 2h6l1 2H4L5 2zM3 4h10l-1 9H4L3 4zM7 7v4M9 7v4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div class="sep"></div>
     <div class="tbtn" id="btn-lines" title="Toggle ruled lines" onclick="toggleLines()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><line x1="2" y1="5" x2="14" y2="5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="2" y1="8" x2="14" y2="8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="2" y1="11" x2="14" y2="11" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+    <div class="tbtn" id="btn-format-toggle" title="Page format" onclick="toggleFormatPanel(event)">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="3" y="2" width="10" height="12" rx="1" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.6"/></svg>
+    </div>
     <button id="export-btn" onclick="exportPDF()"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2V11M8 11L5 8M8 11L11 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 13H13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> export pdf</button>
   </div>
   <div id="scroll-area">
@@ -234,18 +295,51 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'DM Mono',monospace
 <script>
 'use strict';
 
-/* ── DATETIME ── */
+/* ── DATETIME (creative: greeting + live day-progress ring + glyph) ── */
 var hdrTime=document.getElementById('hdr-time');
 var hdrDate=document.getElementById('hdr-date');
+var hdrGreeting=document.getElementById('hdr-greeting');
+var dayGlyph=document.getElementById('day-glyph');
+var dayRingFill=document.getElementById('day-ring-fill');
 var stClock=document.getElementById('st-clock-mini');
 var DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var RING_CIRC=2*Math.PI*16;
+dayRingFill.setAttribute('stroke-dasharray',RING_CIRC.toFixed(2));
+
+function periodFor(hour){
+  if(hour<6||hour>=21)return'night';
+  if(hour<12)return'morning';
+  if(hour<17)return'afternoon';
+  return'evening';
+}
+function greetingFor(hour){
+  if(hour<5)return'Burning the midnight oil';
+  if(hour<12)return'Good morning';
+  if(hour<17)return'Good afternoon';
+  if(hour<21)return'Good evening';
+  return'Good night';
+}
+var GLYPHS={morning:'🌤️',afternoon:'☀️',evening:'🌇',night:'🌙'};
+
+function applyTimeTheme(period){
+  document.body.classList.remove('tm-morning','tm-afternoon','tm-evening','tm-night');
+  document.body.classList.add('tm-'+period);
+}
+
 function tick(){
   var n=new Date(),p=function(v){return String(v).padStart(2,'0');};
   var h=p(n.getHours()),m=p(n.getMinutes()),s=p(n.getSeconds());
   hdrTime.textContent=h+':'+m+':'+s;
   hdrDate.textContent=DAYS[n.getDay()]+', '+n.getDate()+' '+MONTHS[n.getMonth()]+' '+n.getFullYear();
   stClock.textContent=h+':'+m+':'+s;
+  var hour=n.getHours();
+  var period=periodFor(hour);
+  hdrGreeting.textContent=greetingFor(hour);
+  dayGlyph.textContent=GLYPHS[period];
+  var dayFraction=(hour*3600+n.getMinutes()*60+n.getSeconds())/86400;
+  dayRingFill.setAttribute('stroke-dashoffset',(RING_CIRC*(1-dayFraction)).toFixed(2));
+  applyTimeTheme(period);
 }
 tick();setInterval(tick,1000);
 
@@ -285,12 +379,37 @@ var hintTimer;
 var HINTS={pen:'Pen — draw freely',marker:'Marker — thick translucent stroke',eraser:'Eraser — drag to remove objects',rect:'Rectangle — drag to draw',ellipse:'Ellipse — drag to draw',arrow:'Arrow — drag to place',line:'Line — drag to draw',text:'Text — click to type',sticky:'Sticky — click to place, dblclick to edit',stamp:'Stamp — click for decorative glyphs',select:'Select — click then drag to move'};
 function showHint(t){hintEl.textContent=HINTS[t]||t;hintEl.classList.add('on');clearTimeout(hintTimer);hintTimer=setTimeout(function(){hintEl.classList.remove('on');},2200);}
 
-var A4W=794,A4H=1123;
+var FORMATS={
+  a4p:{w:794,h:1123,label:'A4 ↕'},
+  a4l:{w:1123,h:794,label:'A4 ↔'},
+  square:{w:900,h:900,label:'Square'},
+  landscape:{w:1280,h:720,label:'16:9'},
+};
+var SAVE_KEY='kingshuk-custom-whiteboard-save-v1';
+var savedData=null;
+try{var _raw=localStorage.getItem(SAVE_KEY);if(_raw)savedData=JSON.parse(_raw);}catch(e){savedData=null;}
+
+var A4W=FORMATS.a4p.w,A4H=FORMATS.a4p.h;
+if(savedData&&savedData.format&&savedData.format.w>0&&savedData.format.h>0){A4W=savedData.format.w;A4H=savedData.format.h;}
+
 var tool='pen',color='#1c1711',strokeSize=2;
 var drawing=false,startX=0,startY=0,lastX=0,lastY=0;
 var activePage=null,activeTextObj=null;
 var pages=[];
-var showLines=false;
+var showLines=(savedData&&typeof savedData.showLines==='boolean')?savedData.showLines:false;
+
+var noiseCanvas=null,noiseW=0,noiseH=0;
+function buildNoise(w,h){
+  var nc=document.createElement('canvas');nc.width=w;nc.height=h;
+  var nctx=nc.getContext('2d');
+  nctx.globalAlpha=0.02;
+  for(var i=0;i<Math.round(w*h/1400);i++){
+    nctx.fillStyle=Math.random()>0.5?'#000':'#7a4a2a';
+    nctx.fillRect(Math.random()*w,Math.random()*h,1,1);
+  }
+  noiseCanvas=nc;noiseW=w;noiseH=h;
+}
+buildNoise(A4W,A4H);
 
 var STICKY_COLORS=[
   {bg:'#fdf3d0',tc:'#6b5200'},{bg:'#d8f5d4',tc:'#1a5c2a'},
@@ -320,18 +439,21 @@ function toggleLines(){
 var scrollArea=document.getElementById('scroll-area');
 var addBtn=document.getElementById('add-page-btn');
 
-function addPage(){
+function addPage(initObjects){
   var idx=pages.length;
   var pw=document.createElement('div');pw.className='pw';
   var lbl=document.createElement('div');lbl.className='plbl';lbl.textContent='page '+(idx+1);pw.appendChild(lbl);
-  var canvas=document.createElement('canvas');canvas.className='wbc';canvas.width=A4W;canvas.height=A4H;pw.appendChild(canvas);
+  var canvas=document.createElement('canvas');canvas.className='wbc';canvas.width=A4W;canvas.height=A4H;
+  canvas.style.width=A4W+'px';canvas.style.height=A4H+'px';
+  pw.appendChild(canvas);
   var ov=document.createElement('textarea');ov.className='tov';ov.rows=1;pw.appendChild(ov);
   var acts=document.createElement('div');acts.className='pactions';pw.appendChild(acts);
   scrollArea.insertBefore(pw,addBtn);
   var ctx=canvas.getContext('2d');
   ctx.fillStyle='#fefcf8';ctx.fillRect(0,0,A4W,A4H);
-  var page={idx:idx,canvas:canvas,ctx:ctx,overlay:ov,wrapper:pw,objects:[],undoStack:[],redoStack:[],selectedIdx:-1};
+  var page={idx:idx,canvas:canvas,ctx:ctx,overlay:ov,wrapper:pw,objects:initObjects||[],undoStack:[],redoStack:[],selectedIdx:-1};
   pages.push(page);
+  redrawPage(page);
   if(idx>0){
     var db=document.createElement('div');db.className='pabtn';db.title='Delete page';
     db.innerHTML='<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 3L13 13M13 3L3 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
@@ -387,6 +509,7 @@ function undo(){var p=activePage;if(!p||!p.undoStack.length)return;p.redoStack.p
 function redo(){var p=activePage;if(!p||!p.redoStack.length)return;p.undoStack.push(JSON.stringify(p.objects));p.objects=JSON.parse(p.redoStack.pop());p.selectedIdx=-1;redrawPage(p);updateStatus();}
 function clearPage(){var p=activePage;if(!p)return;saveState(p);p.objects=[];p.selectedIdx=-1;redrawPage(p);updateStatus();}
 function updateStatus(){
+  scheduleSave();
   var p=activePage;
   document.getElementById('st-page').textContent='p'+(p?p.idx+1:'?')+' / '+pages.length;
   document.getElementById('st-obj').textContent=(p?p.objects.length:0)+' objects';
@@ -475,9 +598,95 @@ function drawObj(ctx,obj,sel){
 function redrawPage(page){
   var ctx=page.ctx,objects=page.objects,selectedIdx=page.selectedIdx;
   ctx.fillStyle='#fefcf8';ctx.fillRect(0,0,A4W,A4H);
+  if(noiseCanvas&&noiseW===A4W&&noiseH===A4H)ctx.drawImage(noiseCanvas,0,0);
   drawLines(ctx);
   objects.forEach(function(obj,i){drawObj(ctx,obj,i===selectedIdx);});
 }
+
+/* ── PAGE FORMAT ── */
+function syncAddBtnWidth(){addBtn.style.width=A4W+'px';}
+function scaleObjects(objects,sx,sy){
+  var savg=(sx+sy)/2;
+  objects.forEach(function(o){
+    if(o.type==='path'||o.type==='path_marker'){
+      o.points=o.points.map(function(pt){return[pt[0]*sx,pt[1]*sy];});
+      if(o.size)o.size*=savg;
+    } else if(o.type==='rect'||o.type==='ellipse'||o.type==='line'||o.type==='arrow'){
+      o.x1*=sx;o.x2*=sx;o.y1*=sy;o.y2*=sy;if(o.size)o.size*=savg;
+    } else if(o.type==='text'||o.type==='stamp'){
+      o.x*=sx;o.y*=sy;if(o.size)o.size*=savg;
+    } else if(o.type==='sticky'){
+      o.x*=sx;o.y*=sy;o.w=(o.w||178)*sx;o.h=(o.h||116)*sy;
+    }
+  });
+}
+function setFormat(newW,newH){
+  newW=Math.round(newW);newH=Math.round(newH);
+  if(newW===A4W&&newH===A4H)return;
+  var sx=newW/A4W,sy=newH/A4H;
+  pages.forEach(function(p){scaleObjects(p.objects,sx,sy);p.selectedIdx=-1;});
+  A4W=newW;A4H=newH;
+  buildNoise(A4W,A4H);
+  pages.forEach(function(p){
+    p.canvas.width=A4W;p.canvas.height=A4H;
+    p.canvas.style.width=A4W+'px';p.canvas.style.height=A4H+'px';
+    redrawPage(p);
+  });
+  syncAddBtnWidth();
+  markActiveFormat();
+  scheduleSave();
+}
+function applyCustomFormat(){
+  var w=Math.round(+document.getElementById('fmt-w').value);
+  var h=Math.round(+document.getElementById('fmt-h').value);
+  if(w>=200&&h>=200&&w<=3000&&h<=3000){
+    setFormat(w,h);
+    document.getElementById('format-panel').classList.remove('open');
+  }
+}
+function toggleFormatPanel(e){
+  if(e)e.stopPropagation();
+  var panel=document.getElementById('format-panel');
+  var willOpen=!panel.classList.contains('open');
+  if(willOpen){
+    var r=document.getElementById('btn-format-toggle').getBoundingClientRect();
+    var top=Math.min(r.bottom+8,window.innerHeight-260);
+    var left=Math.min(r.left,window.innerWidth-216);
+    panel.style.top=Math.max(8,top)+'px';
+    panel.style.left=Math.max(8,left)+'px';
+  }
+  panel.classList.toggle('open',willOpen);
+}
+document.addEventListener('click',function(e){
+  var panel=document.getElementById('format-panel');
+  var btn=document.getElementById('btn-format-toggle');
+  if(panel.classList.contains('open')&&!btn.contains(e.target)&&!panel.contains(e.target))panel.classList.remove('open');
+});
+function markActiveFormat(){
+  document.querySelectorAll('#fmt-grid .fmt-opt').forEach(function(o){
+    var f=FORMATS[o.dataset.fmt];
+    o.classList.toggle('active',!!f&&f.w===A4W&&f.h===A4H);
+  });
+}
+document.querySelectorAll('#fmt-grid .fmt-opt').forEach(function(o){
+  o.addEventListener('click',function(e){
+    e.stopPropagation();
+    var f=FORMATS[o.dataset.fmt];
+    setFormat(f.w,f.h);
+    document.getElementById('format-panel').classList.remove('open');
+  });
+});
+
+/* ── AUTOSAVE / RESTORE ── */
+var saveTimer=null;
+function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,700);}
+function saveNow(){
+  try{
+    var data={format:{w:A4W,h:A4H},showLines:showLines,pages:pages.map(function(p){return p.objects;})};
+    localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+  }catch(e){}
+}
+window.addEventListener('beforeunload',function(){clearTimeout(saveTimer);saveNow();});
 
 function getPos(e,canvas){
   var r=canvas.getBoundingClientRect();
@@ -619,14 +828,15 @@ async function exportPDF(){
     if(activePage)commitText(activePage);
     await new Promise(function(r){setTimeout(r,80);});
     var jsPDF=window.jspdf.jsPDF;
-    var pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    var orientation=A4W>=A4H?'landscape':'portrait';
+    var pdf=new jsPDF({orientation:orientation,unit:'px',format:[A4W,A4H],compress:true});
     for(var i=0;i<pages.length;i++){
       var page=pages[i];
       var prev=page.selectedIdx;page.selectedIdx=-1;
       redrawPage(page);page.selectedIdx=prev;
       var img=page.canvas.toDataURL('image/jpeg',0.97);
-      if(i>0)pdf.addPage('a4','portrait');
-      pdf.addImage(img,'JPEG',0,0,210,297);
+      if(i>0)pdf.addPage([A4W,A4H],orientation);
+      pdf.addImage(img,'JPEG',0,0,A4W,A4H,undefined,'FAST');
     }
     pdf.save('kingshuk-whiteboard.pdf');
   }finally{
@@ -650,8 +860,17 @@ document.addEventListener('keydown',function(e){
   }
 });
 
-addPage();
+if(savedData&&Array.isArray(savedData.pages)&&savedData.pages.length){
+  savedData.pages.forEach(function(objs){addPage(objs||[]);});
+} else {
+  addPage();
+}
+syncAddBtnWidth();
+markActiveFormat();
+if(showLines)document.getElementById('btn-lines').classList.add('active');
 updateCursor();
+updateStatus();
+if(savedData)showHint('Restored your last session ✓');
 </script>
 </body>
 </html>
