@@ -22,7 +22,7 @@ body{transition:background-color 900ms ease}
 #header,#toolbar,#statusbar,.wbc,#meet-panel{transition:background-color 900ms ease,border-color 900ms ease}
 html,body{width:100%;height:100%;overflow:hidden;font-family:'DM Mono',monospace;background:var(--cream-dk)}
 *{cursor:none!important}
-#cur{position:fixed;pointer-events:none;z-index:9999;width:8px;height:8px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%);transition:width .12s,height .12s,background .15s}
+#cur{position:fixed;pointer-events:none;z-index:9999;width:8px;height:8px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%);transition:background .15s;will-change:left,top}
 #cur.big{width:16px;height:16px;background:transparent;border:2px solid var(--ink-m)}
 #cur.press{transform:translate(-50%,-50%) scale(.6)}
 
@@ -88,6 +88,32 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'DM Mono',monospace
 .fmt-custom input{width:44%;background:var(--cream);border:1px solid var(--border-m);border-radius:5px;font-family:'DM Mono',monospace;font-size:10px;color:var(--ink);padding:5px;text-align:center}
 .fmt-custom button{flex:1;background:var(--ink);color:var(--cream);border-radius:5px;font-size:9px;letter-spacing:.05em;text-transform:uppercase;cursor:none!important}
 #btn-format-toggle{position:relative}
+
+/* ── PAGES MANAGER ── */
+#pages-panel{
+  position:fixed;z-index:8500;
+  background:var(--surface);border:1px solid var(--border-m);border-radius:12px;
+  padding:12px;width:238px;box-shadow:0 8px 28px rgba(28,23,17,.16);
+  display:none;
+}
+#pages-panel.open{display:block;animation:panelin .18s ease both}
+.pgs-title{font-size:9px;color:var(--ink-h);letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.pgs-title button{font-size:9px;color:var(--accent);letter-spacing:.05em;text-transform:uppercase;background:none;border:none;cursor:none!important}
+#pages-list{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
+#pages-list::-webkit-scrollbar{width:5px}
+#pages-list::-webkit-scrollbar-thumb{background:rgba(28,23,17,.2);border-radius:3px}
+.pgs-row{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:7px;font-size:11px;color:var(--ink-m);cursor:none!important;transition:background .12s,color .12s}
+.pgs-row:hover{background:var(--cream-dk);color:var(--ink)}
+.pgs-row.marked{background:#fce9e4;color:var(--accent)}
+.pgs-row input{cursor:none!important;flex-shrink:0}
+.pgs-row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgs-actions{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.pgs-actions button{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:7px;cursor:none!important;border:1px solid var(--border-m);background:var(--cream);color:var(--ink-m);transition:background .12s,color .12s}
+.pgs-actions button:hover{background:var(--cream-dk);color:var(--ink)}
+.pgs-actions button.danger{background:var(--accent);color:#fff;border-color:transparent}
+.pgs-actions button.danger:hover{filter:brightness(1.08)}
+.pgs-actions button:disabled{opacity:.4;pointer-events:none}
+#btn-pages-toggle{position:relative}
 
 /* ── LEFT SIDEBAR — all options live here, always visible ── */
 #app{display:flex;flex-direction:column;height:100vh;position:relative;z-index:2;margin-left:100px;transition:margin-left 320ms cubic-bezier(.4,0,.2,1)}
@@ -296,6 +322,18 @@ body.sidebar-expanded .side-mark{align-self:flex-start;margin-left:3px}
   </div>
 </div>
 
+<div id="pages-panel">
+  <div class="pgs-title">
+    <span>Manage pages</span>
+    <button type="button" onclick="pagesSelectAll(event)">select all</button>
+  </div>
+  <div id="pages-list"></div>
+  <div class="pgs-actions">
+    <button type="button" id="pgs-delete-selected" onclick="deleteMarkedPages()" disabled>Delete selected</button>
+    <button type="button" class="danger" onclick="deleteAllPages()">Delete all pages</button>
+  </div>
+</div>
+
 <aside id="sidebar">
   <div class="side-mark">
     <svg viewBox="0 0 36 36">
@@ -359,6 +397,9 @@ body.sidebar-expanded .side-mark{align-self:flex-start;margin-left:3px}
     <div class="tbtn" id="btn-lines" title="Toggle ruled lines" onclick="toggleLines()"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><line x1="2" y1="5" x2="14" y2="5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="2" y1="8" x2="14" y2="8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="2" y1="11" x2="14" y2="11" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></div>
     <div class="tbtn" id="btn-format-toggle" title="Page format" onclick="toggleFormatPanel(event)">
       <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="3" y="2" width="10" height="12" rx="1" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.6"/></svg>
+    </div>
+    <div class="tbtn" id="btn-pages-toggle" title="Manage pages" onclick="togglePagesPanel(event)">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="8" height="10" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="6" y="1.5" width="8" height="10" rx="1" fill="var(--surface)" stroke="currentColor" stroke-width="1.2"/></svg>
     </div>
   </div>
   <div class="sep"></div>
@@ -572,9 +613,10 @@ function addPage(initObjects){
   scrollArea.insertBefore(pw,addBtn);
   var ctx=canvas.getContext('2d');
   ctx.fillStyle='#fefcf8';ctx.fillRect(0,0,A4W,A4H);
-  var page={idx:idx,canvas:canvas,ctx:ctx,overlay:ov,wrapper:pw,objects:initObjects||[],undoStack:[],redoStack:[],selectedIdxs:[],marquee:null};
+  var page={idx:idx,canvas:canvas,ctx:ctx,overlay:ov,wrapper:pw,objects:initObjects||[],undoStack:[],redoStack:[],selectedIdxs:[],marquee:null,marked:false};
   pages.push(page);
   redrawPage(page);
+  renderPagesPanel();
   if(idx>0){
     var db=document.createElement('div');db.className='pabtn';db.title='Delete page';
     db.innerHTML='<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 3L13 13M13 3L3 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
@@ -606,7 +648,75 @@ function deletePage(page){
   pages.splice(i,1);page.wrapper.remove();
   pages.forEach(function(p,j){p.idx=j;p.wrapper.querySelector('.plbl').textContent='page '+(j+1);});
   activePage=pages[Math.min(i,pages.length-1)];updateStatus();
+  renderPagesPanel();
 }
+
+/* ── PAGES MANAGER (bulk delete / select) ── */
+function renderPagesPanel(){
+  var list=document.getElementById('pages-list');
+  if(!list)return;
+  list.innerHTML='';
+  pages.forEach(function(p){
+    var row=document.createElement('label');
+    row.className='pgs-row'+(p.marked?' marked':'');
+    var cb=document.createElement('input');
+    cb.type='checkbox';cb.checked=!!p.marked;
+    cb.addEventListener('change',function(){p.marked=cb.checked;row.classList.toggle('marked',p.marked);updatePagesActionState();});
+    var span=document.createElement('span');
+    span.textContent='page '+(p.idx+1)+' · '+p.objects.length+' object'+(p.objects.length===1?'':'s');
+    row.appendChild(cb);row.appendChild(span);
+    list.appendChild(row);
+  });
+  updatePagesActionState();
+}
+function updatePagesActionState(){
+  var anyMarked=pages.some(function(p){return p.marked;});
+  var btn=document.getElementById('pgs-delete-selected');
+  if(btn)btn.disabled=!anyMarked;
+}
+function pagesSelectAll(e){
+  if(e)e.stopPropagation();
+  var allMarked=pages.length>0&&pages.every(function(p){return p.marked;});
+  pages.forEach(function(p){p.marked=!allMarked;});
+  renderPagesPanel();
+}
+function deleteMarkedPages(){
+  var marked=pages.filter(function(p){return p.marked;});
+  if(!marked.length)return;
+  if(marked.length===pages.length){deleteAllPages();return;}
+  if(!confirm('Delete '+marked.length+' selected page(s)? This cannot be undone.'))return;
+  marked.forEach(function(p){p.wrapper.remove();});
+  pages=pages.filter(function(p){return !p.marked;});
+  pages.forEach(function(p,j){p.idx=j;p.wrapper.querySelector('.plbl').textContent='page '+(j+1);});
+  if(!activePage||activePage.marked)activePage=pages[0];
+  updateStatus();renderPagesPanel();
+}
+function deleteAllPages(){
+  if(!confirm('Delete ALL pages? This clears your entire notebook and cannot be undone.'))return;
+  pages.forEach(function(p){p.wrapper.remove();});
+  pages=[];activePage=null;
+  addPage();
+  updateStatus();renderPagesPanel();
+}
+function togglePagesPanel(e){
+  if(e)e.stopPropagation();
+  var panel=document.getElementById('pages-panel');
+  var willOpen=!panel.classList.contains('open');
+  if(willOpen){
+    var r=document.getElementById('btn-pages-toggle').getBoundingClientRect();
+    var top=Math.min(r.bottom+8,window.innerHeight-300);
+    var left=Math.min(r.left,window.innerWidth-254);
+    panel.style.top=Math.max(8,top)+'px';
+    panel.style.left=Math.max(8,left)+'px';
+    renderPagesPanel();
+  }
+  panel.classList.toggle('open',willOpen);
+}
+document.addEventListener('click',function(e){
+  var panel=document.getElementById('pages-panel');
+  var btn=document.getElementById('btn-pages-toggle');
+  if(panel.classList.contains('open')&&!btn.contains(e.target)&&!panel.contains(e.target))panel.classList.remove('open');
+});
 
 function setTool(t){
   if(activePage)commitText(activePage);
@@ -944,10 +1054,22 @@ function onMove(e,page){
     page.objects=page.objects.filter(function(obj){return !hitTest(obj,x,y);});
     redrawPage(page);updateStatus();return;
   }
+  if(!drawing){lastX=x;lastY=y;return;}
+  if(tool==='pen'||tool==='marker'){
+    var obj=page.objects[page.objects.length-1];
+    var prevPt=obj.points[obj.points.length-1];
+    obj.points.push([x,y]);
+    var ictx=page.ctx;
+    ictx.save();
+    ictx.lineCap='round';ictx.lineJoin='round';ictx.strokeStyle=obj.color;
+    if(tool==='marker'){ictx.globalAlpha=0.35;ictx.lineWidth=(obj.size||2)*3;}
+    else{ictx.lineWidth=obj.size||2;}
+    ictx.beginPath();ictx.moveTo(prevPt[0],prevPt[1]);ictx.lineTo(x,y);ictx.stroke();
+    ictx.restore();
+    lastX=x;lastY=y;
+    return;
+  }
   lastX=x;lastY=y;
-  if(!drawing)return;
-  if(tool==='pen'){page.objects[page.objects.length-1].points.push([x,y]);redrawPage(page);return;}
-  if(tool==='marker'){page.objects[page.objects.length-1].points.push([x,y]);redrawPage(page);return;}
   redrawPage(page);
   var ctx=page.ctx;
   ctx.save();ctx.strokeStyle=color;ctx.lineWidth=strokeSize;ctx.lineCap='round';ctx.lineJoin='round';
